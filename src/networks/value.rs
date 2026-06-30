@@ -7,9 +7,9 @@ use super::common::{Accumulator, Layer, SCReLU, TransposedLayer};
 
 // DO NOT MOVE
 #[allow(non_upper_case_globals, dead_code)]
-pub const ValueFileDefaultName: &str = "nn-09da29a4b6ed.network";
+pub const ValueFileDefaultName: &str = "nn-6ca7c2e594ab.network";
 #[allow(non_upper_case_globals, dead_code)]
-pub const CompressedValueName: &str = "nn-c1dd869bed55.network";
+pub const CompressedValueName: &str = "nn-a6d48bb6e15b.network";
 #[allow(non_upper_case_globals, dead_code)]
 pub const DatagenValueFileName: &str = "nn-5601bb8c241d.network";
 
@@ -32,7 +32,7 @@ impl ValueNetwork {
         let mut pst = Accumulator([0.0; 3]);
 
         let mut count = 0;
-        let mut feats = [0; 160];
+        let mut feats = [0; 512];
         threats::map_features(board.bbs(), board.stm(), |feat| {
             feats[count] = feat;
             pst.add(&self.pst[feat]);

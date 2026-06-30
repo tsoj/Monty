@@ -12,7 +12,7 @@ impl SparseInputType for ThreatInputs {
     }
 
     fn max_active(&self) -> usize {
-        128
+        384
     }
 
     fn map_features<F: FnMut(usize, usize)>(&self, pos: &ChessBoard, mut f: F) {

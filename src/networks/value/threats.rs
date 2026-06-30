@@ -6,7 +6,17 @@ use montyformat::chess::{
 use crate::networks::value::attacks::{ValueAttacks, ValueIndices, ValueOffsets};
 
 const TOTAL_THREATS: usize = 2 * ValueOffsets::END;
-pub const TOTAL: usize = TOTAL_THREATS + 768;
+const PSQT: usize = 768;
+
+const PAIR_PIECE_TYPES: usize = 5; // knight, bishop, rook, queen, king
+const PAWN_SQUARES: usize = 48; // ranks 2-7
+const PAIR_PER_PIECE_SQ: usize = 2 * PAWN_SQUARES; // 2 are the two pawn colors
+const PAIR_PER_PIECE_TYPE: usize = 64 * PAIR_PER_PIECE_SQ;
+const PAIR_PER_PIECE_COLOR: usize = PAIR_PIECE_TYPES * PAIR_PER_PIECE_TYPE;
+const NUM_PAIRS: usize = 2 * PAIR_PER_PIECE_COLOR;
+
+const PAIR_BASE: usize = TOTAL_THREATS + PSQT;
+pub const TOTAL: usize = PAIR_BASE + NUM_PAIRS;
 
 pub fn map_features<F: FnMut(usize)>(mut bbs: [u64; 8], stm: usize, mut f: F) {
     // flip to stm perspective
@@ -17,7 +27,7 @@ pub fn map_features<F: FnMut(usize)>(mut bbs: [u64; 8], stm: usize, mut f: F) {
         }
     }
 
-    // horiontal mirror
+    // horizontal mirror
     let ksq = (bbs[0] & bbs[Piece::KING]).trailing_zeros();
     if ksq % 8 > 3 {
         for bb in bbs.iter_mut() {
@@ -25,6 +35,7 @@ pub fn map_features<F: FnMut(usize)>(mut bbs: [u64; 8], stm: usize, mut f: F) {
         }
     };
 
+    // PSQT features
     let mut pieces = [13; 64];
     for side in [Side::WHITE, Side::BLACK] {
         for piece in Piece::PAWN..=Piece::KING {
@@ -33,6 +44,7 @@ pub fn map_features<F: FnMut(usize)>(mut bbs: [u64; 8], stm: usize, mut f: F) {
         }
     }
 
+    // threat features
     let occ = bbs[0] | bbs[1];
 
     for side in [Side::WHITE, Side::BLACK] {
@@ -58,6 +70,26 @@ pub fn map_features<F: FnMut(usize)>(mut bbs: [u64; 8], stm: usize, mut f: F) {
                         f(side_offset + idx);
                     }
                 });
+            });
+        }
+    }
+
+    // piece-pawn pair features
+    for piece_side in [Side::WHITE, Side::BLACK] {
+        let color_off = piece_side * PAIR_PER_PIECE_COLOR;
+        for piece in Piece::KNIGHT..=Piece::KING {
+            let type_off = color_off + (piece - Piece::KNIGHT) * PAIR_PER_PIECE_TYPE;
+            map_bb(bbs[piece_side] & bbs[piece], |piece_sq| {
+                let piece_sq_off = type_off + piece_sq * PAIR_PER_PIECE_SQ;
+                for pawn_side in [Side::WHITE, Side::BLACK] {
+                    let pawn_color_off = piece_sq_off + pawn_side * PAWN_SQUARES;
+                    map_bb(bbs[pawn_side] & bbs[Piece::PAWN], |pawn_sq| {
+                        // pawns must be on ranks 2-7
+                        debug_assert!((8..56).contains(&pawn_sq));
+                        let pawn_sq_off = pawn_color_off + (pawn_sq - 8);
+                        f(PAIR_BASE + pawn_sq_off);
+                    });
+                }
             });
         }
     }
